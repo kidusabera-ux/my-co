@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Code Prompt Manager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        .line-clamp-2 {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .font-mono {
+            font-family: 'Courier New', monospace;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div class="max-w-7xl mx-auto px-4 py-8">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">📚 Code Prompt Manager</h1>
+            <p class="text-gray-600">Save, organize, and retrieve your coding prompts and snippets</p>
+        </div>
+
+        <!-- Controls -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <div class="flex flex-col lg:flex-row gap-4 items-center justify-between">
+                <div class="flex-1 flex flex-col sm:flex-row gap-4">
+                    <div class="relative flex-1">
+                        <input type="text" id="searchInput" placeholder="Search prompts..." 
+                               class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <svg class="absolute left-3 top-2.5 h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                    </div>
+                    
+                    <select id="categoryFilter" 
+                            class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <option value="all">All Categories</option>
+                        <option value="html">HTML</option>
+                        <option value="css">CSS</option>
+                        <option value="javascript">JavaScript</option>
+                        <option value="react">React</option>
+                        <option value="python">Python</option>
+                        <option value="java">Java</option>
+                        <option value="php">PHP</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+
+                <div class="flex items-center gap-4">
+                    <select id="sortBy" 
+                            class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <option value="date">Sort by Date</option>
+                        <option value="title">Sort by Title</option>
+                        <option value="category">Sort by Category</option>
+                    </select>
+
+                    <button id="addPromptBtn" 
+                            class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-6 rounded-lg transition-colors flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                        </svg>
+                        Add Prompt
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+            <div class="bg-white rounded-lg shadow-md p-6 text-center">
+                <div id="totalPrompts" class="text-2xl font-bold text-gray-800">0</div>
+                <div class="text-gray-600">Total Prompts</div>
+            </div>
+            <div class="bg-white rounded-lg shadow-md p-6 text-center">
+                <div id="jsCount" class="text-2xl font-bold text-blue-600">0</div>
+                <div class="text-gray-600">JavaScript</div>
+            </div>
+            <div class="bg-white rounded-lg shadow-md p-6 text-center">
+                <div id="htmlCount" class="text-2xl font-bold text-orange-600">0</div>
+                <div class="text-gray-600">HTML</div>
+            </div>
+            <div class="bg-white rounded-lg shadow-md p-6 text-center">
+                <div id="cssCount" class="text-2xl font-bold text-purple-600">0</div>
+                <div class="text-gray-600">CSS</div>
+            </div>
+        </div>
+
+        <!-- Prompts Grid -->
+        <div id="promptsContainer" class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+            <!-- Prompts will be inserted here by JavaScript -->
+        </div>
+
+        <!-- Add Prompt Modal -->
+        <div id="addModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50 hidden">
+            <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-screen overflow-y-auto">
+                <div class="p-6 border-b border-gray-200">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-2xl font-bold text-gray-800">Add New Prompt</h2>
+                        <button id="closeModal" class="text-gray-500 hover:text-gray-700 text-2xl">×</button>
+                    </div>
+                </div>
+
+                <div class="p-6">
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Title</label>
+                            <input type="text" id="promptTitle" 
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                   placeholder="Enter a descriptive title">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Category</label>
+                            <select id="promptCategory" 
+                                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                <option value="html">HTML</option>
+                                <option value="css">CSS</option>
+                                <option value="javascript">JavaScript</option>
+                                <option value="react">React</option>
+                                <option value="python">Python</option>
+                                <option value="java">Java</option>
+                                <option value="php">PHP</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                            <textarea id="promptDescription" 
+                                      class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                      rows="2" placeholder="Brief description of what this prompt does"></textarea>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Code/Prompt Content</label>
+                            <textarea id="promptContent" 
+                                      class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent font-mono text-sm"
+                                      rows="8" placeholder="Paste your code or prompt here..."></textarea>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-4 mt-6">
+                        <button id="cancelBtn" 
+                                class="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 py-2 px-4 rounded-lg transition-colors">
+                            Cancel
+                        </button>
+                        <button id="saveBtn" 
+                                class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-lg transition-colors">
+                            Add Prompt
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Categories configuration
+        const categories = {
+            html: { name: 'HTML', color: 'bg-orange-500', icon: '⚡' },
+            css: { name: 'CSS', color: 'bg-blue-500', icon: '🎨' },
+            javascript: { name: 'JavaScript', color: 'bg-yellow-500', icon: '📜' },
+            react: { name: 'React', color: 'bg-cyan-500', icon: '⚛️' },
+            python: { name: 'Python', color: 'bg-green-500', icon: '🐍' },
+            java: { name: 'Java', color: 'bg-red-500', icon: '☕' },
+            php: { name: 'PHP', color: 'bg-purple-500', icon: '🐘' },
+            other: { name: 'Other', color: 'bg-gray-500', icon: '📁' }
+        };
+
+        // Load prompts from localStorage
+        let prompts = JSON.parse(localStorage.getItem('codePrompts')) || [
+            {
+                id: 1,
+                title: 'Responsive Navbar',
+                content: '<nav class="navbar">\n  <div class="logo">Logo</div>\n  <ul class="nav-links">\n    <li><a href="#">Home</a></li>\n    <li><a href="#">About</a></li>\n    <li><a href="#">Services</a></li>\n    <li><a href="#">Contact</a></li>\n  </ul>\n  <div class="burger">\n    <div class="line1"></div>\n    <div class="line2"></div>\n    <div class="line3"></div>\n  </div>\n</nav>',
+                category: 'html',
+                description: 'A responsive navigation bar with hamburger menu',
+                createdAt: new Date('2023-10-15').toISOString(),
+                updatedAt: new Date('2023-10-15').toISOString()
+            },
+            {
+                id: 2,
+                title: 'Flexbox Grid',
+                content: '.grid {\n  display: flex;\n  flex-wrap: wrap;\n}\n\n.grid-item {\n  flex: 1 1 300px;\n  margin: 10px;\n  padding: 20px;\n  background: #f0f0f0;\n  border-radius: 8px;\n}',
+                category: 'css',
+                description: 'A responsive grid layout using flexbox',
+                createdAt: new Date('2023-10-14').toISOString(),
+                updatedAt: new Date('2023-10-14').toISOString()
+            },
+            {
+                id: 3,
+                title: 'Fetch API Example',
+                content: 'async function fetchData() {\n  try {\n    const response = await fetch(\'https://api.example.com/data\');\n    const data = await response.json();\n    console.log(data);\n    return data;\n  } catch (error) {\n    console.error(\'Error:\', error);\n  }\n}',
+                category: 'javascript',
+                description: 'Example of using the Fetch API to get data',
+                createdAt: new Date('2023-10-13').toISOString(),
+                updatedAt: new Date('2023-10-13').toISOString()
+            }
+        ];
+
+        // DOM Elements
+        const promptsContainer = document.getElementById('promptsContainer');
+        const searchInput = document.getElementById('searchInput');
+        const categoryFilter = document.getElementById('categoryFilter');
+        const sortBy = document.getElementById('sortBy');
+        const addPromptBtn = document.getElementById('addPromptBtn');
+        const addModal = document.getElementById('addModal');
+        const closeModal = document.getElementById('closeModal');
+        const cancelBtn = document.getElementById('cancelBtn');
+        const saveBtn = document.getElementById('saveBtn');
+        const promptTitle = document.getElementById('promptTitle');
+        const promptCategory = document.getElementById('promptCategory');
+        const promptDescription = document.getElementById('promptDescription');
+        const promptContent = document.getElementById('promptContent');
+        const totalPrompts = document.getElementById('totalPrompts');
+        const jsCount = document.getElementById('jsCount');
+        const htmlCount = document.getElementById('htmlCount');
+        const cssCount = document.getElementById('cssCount');
+
+        // Render prompts
+        function renderPrompts() {
+            const searchTerm = searchInput.value.toLowerCase();
+            const filterCategory = categoryFilter.value;
+            const sortOption = sortBy.value;
+
+            let filteredPrompts = prompts.filter(prompt => {
+                const matchesSearch = prompt.title.toLowerCase().includes(searchTerm) ||
+                                    prompt.description.toLowerCase().includes(searchTerm) ||
+                                    prompt.content.toLowerCase().includes(searchTerm);
+                const matchesCategory = filterCategory === 'all' || prompt.category === filterCategory;
+                return matchesSearch && matchesCategory;
+            });
+
+            // Sort prompts
+            filteredPrompts.sort((a, b) => {
+                switch (sortOption) {
+                    case 'date':
+                        return new Date(b.updatedAt) - new Date(a.updatedAt);
+                    case 'title':
+                        return a.title.localeCompare(b.title);
+                    case 'category':
+                        return a.category.localeCompare(b.category);
+                    default:
+                        return 0;
+                }
+            });
+
+            // Clear container
+            promptsContainer.innerHTML = '';
+
+            if (filteredPrompts.length === 0) {
+                promptsContainer.innerHTML = `
+                    <div class="col-span-full bg-white rounded-lg shadow-md p-12 text-center">
+                        <svg class="w-16 h-16 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                        <h3 class="text-xl font-semibold text-gray-600 mb-2">No prompts found</h3>
+                        <p class="text-gray-500 mb-4">Get started by adding your first code prompt</p>
+                        <button id="addFirstPrompt" 
+                                class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-6 rounded-lg transition-colors">
+                            Add Your First Prompt
+                        </button>
+                    </div>
+                `;
+                
+                document.getElementById('addFirstPrompt').addEventListener('click', () => {
+                    addModal.classList.remove('hidden');
+                });
+            } else {
+                filteredPrompts.forEach(prompt => {
+                    const categoryInfo = categories[prompt.category] || categories.other;
+                    const promptElement = document.createElement('div');
+                    promptElement.className = 'bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow';
+                    promptElement.innerHTML = `
+                        <div class="h-2 ${categoryInfo.color}"></div>
+                        
+                        <div class="p-6">
+                            <div class="flex items-start justify-between mb-3">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-2xl">${categoryInfo.icon}</span>
+                                    <h3 class="font-bold text-gray-800 text-lg">${prompt.title}</h3>
+                                </div>
+                                <div class="px-3 py-1 rounded-full text-xs font-semibold text-white ${categoryInfo.color}">
+                                    ${categoryInfo.name}
+                                </div>
+                            </div>
+
+                            ${prompt.description ? `<p class="text-gray-600 text-sm mb-4 line-clamp-2">${prompt.description}</p>` : ''}
+
+                            <div class="bg-gray-50 rounded-lg p-3 mb-4 max-h-32 overflow-y-auto font-mono text-sm">
+                                <pre class="whitespace-pre-wrap">${prompt.content}</pre>
+                            </div>
+
+                            <div class="flex items-center justify-between text-xs text-gray-500 mb-4">
+                                <span>Updated: ${new Date(prompt.updatedAt).toLocaleDateString()}</span>
+                                <span>${prompt.content.split(' ').length} words</span>
+                            </div>
+
+                            <div class="flex gap-2">
+                                <button class="copy-btn flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 py-2 px-4 rounded-lg transition-colors text-sm flex items-center justify-center gap-1"
+                                        data-content='${prompt.content.replace(/'/g, "&#39;")}'>
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                                    </svg>
+                                    Copy
+                                </button>
+                                
+                                <button class="delete-btn bg-red-100 hover:bg-red-200 text-red-700 py-2 px-4 rounded-lg transition-colors text-sm flex items-center gap-1"
+                                        data-id="${prompt.id}">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    promptsContainer.appendChild(promptElement);
+                });
+
+                // Add event listeners to buttons
+                document.querySelectorAll('.copy-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const content = e.currentTarget.getAttribute('data-content');
+                        navigator.clipboard.writeText(content);
+                        // Simple feedback
+                        const originalText = btn.innerHTML;
+                        btn.innerHTML = '<span class="text-green-600">Copied!</span>';
+                        setTimeout(() => {
+                            btn.innerHTML = originalText;
+                        }, 1500);
+                    });
+                });
+
+                document.querySelectorAll('.delete-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        const id = parseInt(e.currentTarget.getAttribute('data-id'));
+                        if (confirm('Are you sure you want to delete this prompt?')) {
+                            prompts = prompts.filter(p => p.id !== id);
+                            savePrompts();
+                            renderPrompts();
+                            updateStats();
+                        }
+                    });
+                });
+            }
+
+            updateStats();
+        }
+
+        // Save prompts to localStorage
+        function savePrompts() {
+            localStorage.setItem('codePrompts', JSON.stringify(prompts));
+        }
+
+        // Update statistics
+        function updateStats() {
+            totalPrompts.textContent = prompts.length;
+            jsCount.textContent = prompts.filter(p => p.category === 'javascript').length;
+            htmlCount.textContent = prompts.filter(p => p.category === 'html').length;
+            cssCount.textContent = prompts.filter(p => p.category === 'css').length;
+        }
+
+        // Event Listeners
+        addPromptBtn.addEventListener('click', () => {
+            addModal.classList.remove('hidden');
+        });
+
+        closeModal.addEventListener('click', () => {
+            addModal.classList.add('hidden');
+        });
+
+        cancelBtn.addEventListener('click', () => {
+            addModal.classList.add('hidden');
+        });
+
+        saveBtn.addEventListener('click', () => {
+            if (promptTitle.value.trim() && promptContent.value.trim()) {
+                const newPrompt = {
+                    id: Date.now(),
+                    title: promptTitle.value,
+                    content: promptContent.value,
+                    category: promptCategory.value,
+                    description: promptDescription.value,
+                    createdAt: new Date().toISOString(),
+                    updatedAt: new Date().toISOString()
+                };
+                prompts.unshift(newPrompt);
+                savePrompts();
+                renderPrompts();
+                addModal.classList.add('hidden');
+                
+                // Reset form
+                promptTitle.value = '';
+                promptContent.value = '';
+                promptDescription.value = '';
+                promptCategory.value = 'javascript';
+            }
+        });
+
+        // Search and filter
+        searchInput.addEventListener('input', renderPrompts);
+        categoryFilter.addEventListener('change', renderPrompts);
+        sortBy.addEventListener('change', renderPrompts);
+
+        // Initialize
+        renderPrompts();
+        updateStats();
+    </script>
+</body>
+</html>
